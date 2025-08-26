@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Devices - Network Device Inventory{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <div class="flex justify-between items-center">
+        <h1 style="font-size: 2rem; font-weight: 700; margin: 0;">Network Devices</h1>
+        <div class="flex gap-2">
+            <button class="btn btn-success" onclick="app.pingAllDevices()">
+                📡 Ping All
+            </button>
+            <button class="btn btn-primary" onclick="app.showDeviceModal()">
+                ➕ Add Device
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Search and Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="flex gap-2 items-center">
+            <div class="search-box" style="flex: 1;">
+                <input type="text" id="searchInput" class="form-input search-input" 
+                       placeholder="Search by hostname, IP address, location, or description...">
+                <span class="search-icon">🔍</span>
+            </div>
+            <button class="btn btn-outline refresh-btn">
+                🔄 Refresh
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Device Statistics Summary -->
+<div class="grid grid-cols-4 mb-4">
+    <div class="card">
+        <div class="stat-card">
+            <span id="totalDevicesCount" class="stat-number">-</span>
+            <div class="stat-label">Total Devices</div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="stat-card">
+            <span id="reachableDevicesCount" class="stat-number" style="color: var(--success-color);">-</span>
+            <div class="stat-label">Reachable</div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="stat-card">
+            <span id="unreachableDevicesCount" class="stat-number" style="color: var(--danger-color);">-</span>
+            <div class="stat-label">Unreachable</div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="stat-card">
+            <span id="reachabilityPercentage" class="stat-number">-</span>
+            <div class="stat-label">Reachability</div>
+        </div>
+    </div>
+</div>
+
+<!-- Devices Table -->
+<div class="card">
+    <div class="card-header">
+        <div class="flex justify-between items-center">
+            <h2 class="card-title">Device Inventory</h2>
+            <div class="flex gap-2">
+                <button class="btn btn-sm btn-outline" onclick="app.loadDevices()">
+                    🔄 Refresh List
+                </button>
+                <select id="deviceTypeFilter" class="form-select" style="width: auto;" onchange="app.filterDevicesByType(this.value)">
+                    <option value="">All Types</option>
+                    <option value="router">Routers</option>
+                    <option value="switch">Switches</option>
+                    <option value="firewall">Firewalls</option>
+                    <option value="server">Servers</option>
+                    <option value="access_point">Access Points</option>
+                    <option value="load_balancer">Load Balancers</option>
+                    <option value="gateway">Gateways</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        <div id="devicesTable">
+            <div class="loading">
+                <div class="spinner"></div>
+                <span>Loading devices...</span>
+            </div>
+        </div>
+        
+        <!-- Empty State -->
+        <div id="emptyState" class="text-center hidden" style="padding: 3rem;">
+            <h3 style="color: var(--text-secondary); margin-bottom: 1rem;">No devices found</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 2rem;">
+                Get started by adding your first network device to the inventory.
+            </p>
+            <button class="btn btn-primary" onclick="app.showDeviceModal()">
+                ➕ Add Your First Device
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Device Actions Footer -->
+<div class="card mt-4">
+    <div class="card-body">
+        <div class="flex justify-between items-center">
+            <div>
+                <strong>Bulk Actions:</strong>
+                <button class="btn btn-sm btn-success ml-2" onclick="app.pingAllDevices()">
+                    📡 Ping All Devices
+                </button>
+                <button class="btn btn-sm btn-outline ml-2" onclick="app.exportDevices()">
+                    📤 Export List
+                </button>
+            </div>
+            <div style="color: var(--text-secondary); font-size: 0.875rem;">
+                Last updated: <span id="lastUpdated">-</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Update last updated timestamp
+function updateLastUpdatedTime() {
+    const lastUpdatedElement = document.getElementById('lastUpdated');
+    if (lastUpdatedElement) {
+        lastUpdatedElement.textContent = new Date().toLocaleString();
+    }
+}
+
+// Filter devices by type
+app.filterDevicesByType = function(deviceType) {
+    if (!deviceType) {
+        app.loadDevices();
+        return;
+    }
+    
+    const filteredDevices = app.devices.filter(device => device.device_type === deviceType);
+    app.devices = filteredDevices;
+    app.renderDevicesTable();
+};
+
+// Export devices functionality
+app.exportDevices = function() {
+    const csvData = [
+        ['Hostname', 'IP Address', 'Device Type', 'Vendor', 'Model', 'Location', 'Status', 'Last Ping']
+    ];
+    
+    app.devices.forEach(device => {
+        csvData.push([
+            device.hostname,
+            device.ip_address,
+            device.device_type,
+            device.vendor || '',
+            device.model || '',
+            device.location || '',
+            device.is_reachable ? 'Online' : 'Offline',
+            device.last_ping_time ? new Date(device.last_ping_time).toLocaleString() : 'Never'
+        ]);
+    });
+    
+    const csvContent = csvData.map(row => row.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `network-devices-${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+    
+    app.showSuccess('Device list exported successfully');
+};
+
+// Override the original renderDevicesTable to update stats
+const originalRenderDevicesTable = app.renderDevicesTable;
+app.renderDevicesTable = function() {
+    originalRenderDevicesTable.call(this);
+    
+    // Update device counts
+    const totalDevices = this.devices.length;
+    const reachableDevices = this.devices.filter(d => d.is_reachable).length;
+    const unreachableDevices = totalDevices - reachableDevices;
+    const reachabilityPercentage = totalDevices > 0 ? Math.round((reachableDevices / totalDevices) * 100) : 0;
+    
+    document.getElementById('totalDevicesCount').textContent = totalDevices;
+    document.getElementById('reachableDevicesCount').textContent = reachableDevices;
+    document.getElementById('unreachableDevicesCount').textContent = unreachableDevices;
+    document.getElementById('reachabilityPercentage').textContent = reachabilityPercentage + '%';
+    
+    // Show/hide empty state
+    const emptyState = document.getElementById('emptyState');
+    const devicesTable = document.getElementById('devicesTable');
+    
+    if (totalDevices === 0) {
+        devicesTable.style.display = 'none';
+        emptyState.classList.remove('hidden');
+    } else {
+        devicesTable.style.display = 'block';
+        emptyState.classList.add('hidden');
+    }
+    
+    updateLastUpdatedTime();
+};
+
+// Initial load
+updateLastUpdatedTime();
+</script>
+{% endblock %}

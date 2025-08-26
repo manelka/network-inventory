@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Network Device Inventory{% endblock %}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌐</text></svg>">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-content">
+                <a href="/" class="navbar-brand">
+                    🌐 Network Device Inventory
+                </a>
+                <ul class="navbar-nav">
+                    <li><a href="/" class="nav-link">Dashboard</a></li>
+                    <li><a href="/devices" class="nav-link">Devices</a></li>
+                    <li><a href="/audit" class="nav-link">Audit Logs</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Notifications Container -->
+            <div id="notifications"></div>
+            
+            <!-- Loading Indicator -->
+            <div id="loading" class="loading hidden">
+                <div class="spinner"></div>
+                <span>Loading...</span>
+            </div>
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <!-- Device Modal -->
+    <div id="deviceModal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modalTitle" class="modal-title">Add New Device</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="deviceForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="hostname">Hostname *</label>
+                            <input type="text" id="hostname" name="hostname" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="ip_address">IP Address *</label>
+                            <input type="text" id="ip_address" name="ip_address" class="form-input" required 
+                                   pattern="^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$|^([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}$"
+                                   title="Please enter a valid IPv4 or IPv6 address">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="device_type">Device Type *</label>
+                            <select id="device_type" name="device_type" class="form-select" required>
+                                <option value="">Select device type</option>
+                                <option value="router">Router</option>
+                                <option value="switch">Switch</option>
+                                <option value="firewall">Firewall</option>
+                                <option value="server">Server</option>
+                                <option value="access_point">Access Point</option>
+                                <option value="load_balancer">Load Balancer</option>
+                                <option value="gateway">Gateway</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="vendor">Vendor</label>
+                            <input type="text" id="vendor" name="vendor" class="form-input" 
+                                   placeholder="e.g., Cisco, Juniper, HP">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="model">Model</label>
+                            <input type="text" id="model" name="model" class="form-input" 
+                                   placeholder="e.g., Catalyst 2960">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="os_version">OS Version</label>
+                            <input type="text" id="os_version" name="os_version" class="form-input" 
+                                   placeholder="e.g., 15.2(4)S7">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="location">Location</label>
+                            <input type="text" id="location" name="location" class="form-input" 
+                                   placeholder="e.g., Data Center A, Floor 3">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="management_port">Management Port</label>
+                            <input type="number" id="management_port" name="management_port" class="form-input" 
+                                   value="22" min="1" max="65535">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="description">Description</label>
+                        <textarea id="description" name="description" class="form-textarea" rows="3" 
+                                  placeholder="Additional notes about the device"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="snmp_community">SNMP Community (optional)</label>
+                        <input type="text" id="snmp_community" name="snmp_community" class="form-input" 
+                               placeholder="SNMP community string">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+                <button type="submit" form="deviceForm" class="btn btn-primary">Save Device</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

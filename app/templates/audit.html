@@ -1,0 +1,360 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Logs - Network Device Inventory{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <div class="flex justify-between items-center">
+        <h1 style="font-size: 2rem; font-weight: 700; margin: 0;">Audit Logs</h1>
+        <button class="btn btn-primary refresh-btn">
+            🔄 Refresh Logs
+        </button>
+    </div>
+</div>
+
+<!-- Filters and Search -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h2 class="card-title">Filters & Search</h2>
+    </div>
+    <div class="card-body">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="auditSearch">Search Logs</label>
+                <input type="text" id="auditSearch" class="form-input" 
+                       placeholder="Search by description, username, or resource name...">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="actionFilter">Action Type</label>
+                <select id="actionFilter" class="form-select">
+                    <option value="">All Actions</option>
+                    <option value="CREATE">Create</option>
+                    <option value="UPDATE">Update</option>
+                    <option value="DELETE">Delete</option>
+                    <option value="PING_CHECK">Ping Check</option>
+                    <option value="SEARCH">Search</option>
+                    <option value="LOGIN_SUCCESS">Login Success</option>
+                    <option value="LOGIN_FAILED">Login Failed</option>
+                    <option value="LOGOUT">Logout</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="userFilter">Username</label>
+                <input type="text" id="userFilter" class="form-input" 
+                       placeholder="Filter by username...">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="timeFilter">Time Range</label>
+                <select id="timeFilter" class="form-select">
+                    <option value="">All Time</option>
+                    <option value="1">Last Hour</option>
+                    <option value="24">Last 24 Hours</option>
+                    <option value="168">Last Week</option>
+                </select>
+            </div>
+        </div>
+        <div class="mt-2">
+            <button class="btn btn-primary" onclick="app.applyAuditFilters()">
+                🔍 Apply Filters
+            </button>
+            <button class="btn btn-outline" onclick="app.clearAuditFilters()">
+                ❌ Clear Filters
+            </button>
+            <button class="btn btn-secondary" onclick="app.exportAuditLogs()">
+                📤 Export Logs
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Audit Statistics -->
+<div class="grid grid-cols-4 mb-4">
+    <div class="card">
+        <div class="stat-card">
+            <span id="totalLogsCount" class="stat-number">-</span>
+            <div class="stat-label">Total Logs</div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="stat-card">
+            <span id="todayLogsCount" class="stat-number" style="color: var(--primary-color);">-</span>
+            <div class="stat-label">Today's Activity</div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="stat-card">
+            <span id="uniqueUsersCount" class="stat-number" style="color: var(--success-color);">-</span>
+            <div class="stat-label">Active Users</div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="stat-card">
+            <span id="systemActionsCount" class="stat-number" style="color: var(--warning-color);">-</span>
+            <div class="stat-label">System Actions</div>
+        </div>
+    </div>
+</div>
+
+<!-- Audit Logs Table -->
+<div class="card">
+    <div class="card-header">
+        <div class="flex justify-between items-center">
+            <h2 class="card-title">Audit Trail</h2>
+            <div class="flex gap-2">
+                <span id="logsCount" style="color: var(--text-secondary); font-size: 0.875rem;">
+                    Showing 0 logs
+                </span>
+                <button class="btn btn-sm btn-outline" onclick="app.loadAuditLogs()">
+                    🔄 Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        <div id="auditLogsTable">
+            <div class="loading">
+                <div class="spinner"></div>
+                <span>Loading audit logs...</span>
+            </div>
+        </div>
+        
+        <!-- Empty State -->
+        <div id="auditEmptyState" class="text-center hidden" style="padding: 3rem;">
+            <h3 style="color: var(--text-secondary); margin-bottom: 1rem;">No audit logs found</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 2rem;">
+                Audit logs will appear here as users interact with the system.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Audit Log Details Modal -->
+<div id="auditDetailModal" class="modal-overlay hidden">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title">Audit Log Details</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div id="auditDetailContent">
+                <!-- Details will be populated by JavaScript -->
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary modal-close">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Cleanup Section (Admin Only) -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h2 class="card-title">🗑️ Log Management</h2>
+    </div>
+    <div class="card-body">
+        <div class="flex justify-between items-center">
+            <div>
+                <p style="margin: 0; color: var(--text-secondary);">
+                    Clean up old audit logs to maintain system performance. 
+                    This action is irreversible.
+                </p>
+            </div>
+            <div class="flex gap-2">
+                <select id="cleanupDays" class="form-select" style="width: auto;">
+                    <option value="30">30 days</option>
+                    <option value="60">60 days</option>
+                    <option value="90" selected>90 days</option>
+                    <option value="180">180 days</option>
+                    <option value="365">1 year</option>
+                </select>
+                <button class="btn btn-danger" onclick="app.cleanupAuditLogs()">
+                    🗑️ Delete Old Logs
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Apply audit filters
+app.applyAuditFilters = function() {
+    const filters = {
+        search: document.getElementById('auditSearch').value,
+        action: document.getElementById('actionFilter').value,
+        username: document.getElementById('userFilter').value,
+        hours: document.getElementById('timeFilter').value
+    };
+    
+    // Remove empty filters
+    Object.keys(filters).forEach(key => {
+        if (!filters[key]) delete filters[key];
+    });
+    
+    this.loadAuditLogs(filters);
+};
+
+// Clear audit filters
+app.clearAuditFilters = function() {
+    document.getElementById('auditSearch').value = '';
+    document.getElementById('actionFilter').value = '';
+    document.getElementById('userFilter').value = '';
+    document.getElementById('timeFilter').value = '';
+    
+    this.loadAuditLogs();
+};
+
+// Export audit logs
+app.exportAuditLogs = function() {
+    const csvData = [
+        ['Timestamp', 'Action', 'Resource Type', 'Resource Name', 'Username', 'User IP', 'Description']
+    ];
+    
+    this.auditLogs.forEach(log => {
+        csvData.push([
+            new Date(log.timestamp).toISOString(),
+            log.action,
+            log.resource_type,
+            log.resource_name || '',
+            log.username,
+            log.user_ip || '',
+            log.description || ''
+        ]);
+    });
+    
+    const csvContent = csvData.map(row => row.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `audit-logs-${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+    
+    this.showSuccess('Audit logs exported successfully');
+};
+
+// Show audit log details
+app.showAuditLogDetails = function(log) {
+    const modal = document.getElementById('auditDetailModal');
+    const content = document.getElementById('auditDetailContent');
+    
+    content.innerHTML = `
+        <div class="form-group">
+            <label class="form-label">Timestamp</label>
+            <div class="form-input" readonly>${new Date(log.timestamp).toLocaleString()}</div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Action</label>
+                <div class="form-input" readonly>${log.action}</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Resource Type</label>
+                <div class="form-input" readonly>${log.resource_type}</div>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Resource Name</label>
+                <div class="form-input" readonly>${log.resource_name || '-'}</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Username</label>
+                <div class="form-input" readonly>${log.username}</div>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">User IP Address</label>
+            <div class="form-input" readonly>${log.user_ip || '-'}</div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Description</label>
+            <div class="form-input" readonly>${log.description || '-'}</div>
+        </div>
+        ${log.old_values ? `
+        <div class="form-group">
+            <label class="form-label">Previous Values</label>
+            <pre style="background: var(--light-bg); padding: 1rem; border-radius: 6px; font-size: 0.75rem;">${log.old_values}</pre>
+        </div>
+        ` : ''}
+        ${log.new_values ? `
+        <div class="form-group">
+            <label class="form-label">New Values</label>
+            <pre style="background: var(--light-bg); padding: 1rem; border-radius: 6px; font-size: 0.75rem;">${log.new_values}</pre>
+        </div>
+        ` : ''}
+    `;
+    
+    modal.classList.remove('hidden');
+};
+
+// Cleanup audit logs
+app.cleanupAuditLogs = async function() {
+    const days = document.getElementById('cleanupDays').value;
+    
+    if (!confirm(`Are you sure you want to delete audit logs older than ${days} days? This action cannot be undone.`)) {
+        return;
+    }
+    
+    try {
+        const result = await this.apiCall(`/audit/logs/cleanup?days=${days}`, {
+            method: 'DELETE'
+        });
+        
+        this.showSuccess(`Successfully deleted ${result.deleted_count} old audit logs`);
+        await this.loadAuditLogs();
+    } catch (error) {
+        this.showError('Failed to cleanup logs: ' + error.message);
+    }
+};
+
+// Override renderAuditLogs to update stats and add click handlers
+const originalRenderAuditLogs = app.renderAuditLogs;
+app.renderAuditLogs = function() {
+    originalRenderAuditLogs.call(this);
+    
+    // Update stats
+    const totalLogs = this.auditLogs.length;
+    const today = new Date().toDateString();
+    const todayLogs = this.auditLogs.filter(log => new Date(log.timestamp).toDateString() === today).length;
+    const uniqueUsers = new Set(this.auditLogs.map(log => log.username)).size;
+    const systemActions = this.auditLogs.filter(log => log.username === 'system').length;
+    
+    document.getElementById('totalLogsCount').textContent = totalLogs;
+    document.getElementById('todayLogsCount').textContent = todayLogs;
+    document.getElementById('uniqueUsersCount').textContent = uniqueUsers;
+    document.getElementById('systemActionsCount').textContent = systemActions;
+    document.getElementById('logsCount').textContent = `Showing ${totalLogs} logs`;
+    
+    // Show/hide empty state
+    const emptyState = document.getElementById('auditEmptyState');
+    const auditTable = document.getElementById('auditLogsTable');
+    
+    if (totalLogs === 0) {
+        auditTable.style.display = 'none';
+        emptyState.classList.remove('hidden');
+    } else {
+        auditTable.style.display = 'block';
+        emptyState.classList.add('hidden');
+        
+        // Add click handlers to table rows
+        const rows = auditTable.querySelectorAll('tbody tr');
+        rows.forEach((row, index) => {
+            row.style.cursor = 'pointer';
+            row.addEventListener('click', () => {
+                this.showAuditLogDetails(this.auditLogs[index]);
+            });
+        });
+    }
+};
+
+// Add search functionality
+document.getElementById('auditSearch').addEventListener('input', debounce((e) => {
+    app.applyAuditFilters();
+}, 300));
+</script>
+{% endblock %}
