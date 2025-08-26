@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Network Device Inventory{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <div class="flex justify-between items-center">
+        <h1 style="font-size: 2rem; font-weight: 700; margin: 0;">Dashboard</h1>
+        <button class="btn btn-primary refresh-btn">
+            🔄 Refresh Data
+        </button>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div id="statsContainer" class="mb-4">
+    <!-- Stats will be loaded by JavaScript -->
+</div>
+
+<!-- Recent Activity Grid -->
+<div class="grid grid-cols-2">
+    <!-- Recent Devices -->
+    <div class="card">
+        <div class="card-header">
+            <div class="flex justify-between items-center">
+                <h2 class="card-title">Recent Devices</h2>
+                <a href="/devices" class="btn btn-sm btn-outline">View All</a>
+            </div>
+        </div>
+        <div class="card-body">
+            <div id="recentDevices">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <span>Loading devices...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Audit Logs -->
+    <div class="card">
+        <div class="card-header">
+            <div class="flex justify-between items-center">
+                <h2 class="card-title">Recent Activity</h2>
+                <a href="/audit" class="btn btn-sm btn-outline">View All</a>
+            </div>
+        </div>
+        <div class="card-body">
+            <div id="recentAuditLogs">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <span>Loading activity...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h2 class="card-title">Quick Actions</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-cols-4">
+            <button class="btn btn-primary" onclick="app.showDeviceModal()">
+                ➕ Add Device
+            </button>
+            <button class="btn btn-success" onclick="app.pingAllDevices()">
+                📡 Ping All Devices
+            </button>
+            <a href="/devices/search" class="btn btn-outline">
+                🔍 Search Devices
+            </a>
+            <a href="/audit" class="btn btn-secondary">
+                📋 View Audit Logs
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
